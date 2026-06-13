@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Portafolio de Inversión - Ingreso Pasivo</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen font-sans antialiased p-6">
+
+    <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        <!-- Panel de Control -->
+        <div class="bg-gray-800 p-6 rounded-2xl shadow-xl border border-gray-700">
+            <h1 class="text-2xl font-bold mb-6 text-indigo-400">Simulador de Ingreso Pasivo</h1>
+            
+            <form id="simulador-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Inversión Inicial ($)</label>
+                    <input type="number" id="capital" value="10000" class="w-full p-2.5 rounded-lg bg-gray-700 border border-gray-600 focus:outline-none focus:border-indigo-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium mb-1">Aportación Mensual ($)</label>
+                    <input type="number" id="aportacion" value="500" class="w-full p-2.5 rounded-lg bg-gray-700 border border-gray-600 focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium mb-1">Rendimiento Anual Estimado (%)</label>
+                    <input type="number" id="rendimiento" value="8" step="0.1" class="w-full p-2.5 rounded-lg bg-gray-700 border border-gray-600 focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium mb-1">Tiempo de Inversión (Años)</label>
+                    <input type="number" id="anos" value="10" class="w-full p-2.5 rounded-lg bg-gray-700 border border-gray-600 focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <button type="button" onclick="calcularPortafolio()" class="w-full mt-2 p-3 bg-indigo-600 hover:bg-indigo-500 transition-colors font-semibold rounded-lg shadow-md cursor-pointer">
+                    Calcular Proyección
+                </button>
+            </form>
+
+            <div class="mt-8 border-t border-gray-700 pt-6 space-y-4">
+                <div class="flex justify-between">
+                    <span>Capital Total Invertido:</span>
+                    <span id="total-aportado" class="font-bold text-gray-300">$0</span>
+                </div>
+                <div class="flex justify-between">
+                    <span>Intereses Generados:</span>
+                    <span id="total-interes" class="font-bold text-green-400">$0</span>
+                </div>
+                <div class="flex justify-between text-lg">
+                    <span class="font-semibold">Valor Final del Portafolio:</span>
+                    <span id="total-final" class="font-bold text-indigo-400">$0</span>
+                </div>
+                <div class="flex justify-between text-lg border-t border-gray-700 pt-2">
+                    <span class="font-semibold">Ingreso Pasivo Mensual Estimado:</span>
+                    <span id="ingreso-pasivo" class="font-bold text-yellow-400">$0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráficos -->
+        <div class="md:col-span-2 grid grid-cols-1 gap-6">
+            <div class="bg-gray-800 p-6 rounded-2xl shadow-xl border border-gray-700 flex flex-col justify-center h-full">
+                <h2 class="text-lg font-semibold mb-4 text-gray-400">Crecimiento del Capital a lo largo del tiempo</h2>
+                <div class="relative flex-grow">
+                    <canvas id="graficoCrecimiento"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let miGrafico = null;
+
+        function calcularPortafolio() {
+            // Leer valores del formulario
+            const P = parseFloat(document.getElementById('capital').value) || 0;
+            const C = parseFloat(document.getElementById('aportacion').value) || 0;
+            const r = (parseFloat(document.getElementById('rendimiento').value) || 0) / 100;
+            const t = parseInt(document.getElementById('anos').value) || 0;
+
+            if (r <= 0 || t <= 0) return alert("Por favor, ingresa valores válidos.");
+
+            const n = 12; // Capitalización mensual
+            let labels = [];
+            let dataCapital = [];
+            let dataInteres = [];
+            
+            let capitalActual = P;
+            let totalAportado = P;
+            
+            labels.push('Año 0');
+            dataCapital.push(P);
+            dataInteres.push(0);
+
+            // Cálculos iterativos
+            for (let ano = 1; ano <= t; ano++) {
+                let interesAnual = 0;
+                for (let mes = 1; mes <= 12; mes++) {
+                    let interesMensual = capitalActual * (r / n);
+                    capitalActual += interesMensual + C;
+                    totalAportado += C;
+                    interesAnual += interesMensual;
+                }
+                labels.push('Año ' + ano);
+                dataCapital.push(totalAportado);
+                dataInteres.push(capitalActual - totalAportado);
+            }
+
+            // Actualizar textos informativos
+            const totalIntereses = capitalActual - totalAportado;
+            const ingresoPasivo = (capitalActual * (r / 12)); // Fórmula de rendimiento mensual sobre capital total
+
+            document.getElementById('total-aportado').innerText = `$${totalAportado.toLocaleString('es-MX', {maximumFractionDigits: 2})}`;
+            document.getElementById('total-interes').innerText = `$${totalIntereses.toLocaleString('es-MX', {maximumFractionDigits: 2})}`;
+            document.getElementById('total-final').innerText = `$${capitalActual.toLocaleString('es-MX', {maximumFractionDigits: 2})}`;
+            document.getElementById('ingreso-pasivo').innerText = `$${ingresoPasivo.toLocaleString('es-MX', {maximumFractionDigits: 2})}`;
+
+            // Actualizar Gráfico
+            if (miGrafico) miGrafico.destroy();
+
+            const ctx = document.getElementById('graficoCrecimiento').getContext('2d');
+            miGrafico = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Capital Aportado',
+                            data: dataCapital,
+                            backgroundColor: 'rgba(99, 102, 241, 0.8)',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Intereses Generados',
+                            data: dataInteres,
+                            backgroundColor: 'rgba(34, 197, 94, 0.8)',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            stacked: true,
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                        },
+                        y: {
+                            stacked: true,
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'top', labels: { color: '#d1d5db' } }
+                    }
+                }
+            });
+        }
+
+        // Ejecutar el cálculo inicial al cargar la página
+        calcularPortafolio();
+    </script>
+</body>
+</html>
